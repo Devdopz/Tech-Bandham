@@ -1,0 +1,35 @@
+{
+  "name": "techbandham",
+  "version": "1.0.0",
+  "description": "Open-source matrimony platform for tech professionals in Kerala.",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Devdopz/Tech-Bandham.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Devdopz/Tech-Bandham/issues"
+  },
+  "homepage": "https://github.com/Devdopz/Tech-Bandham#readme",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "concurrently \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\"",
+    "dev:backend": "npm run dev --prefix backend",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "build": "npm run build --prefix frontend",
+    "check:backend": "node -e \"const {execFileSync}=require('node:child_process'); const fs=require('node:fs'); const path=require('node:path'); const walk=(dir)=>fs.readdirSync(dir,{withFileTypes:true}).flatMap((entry)=>entry.isDirectory()?walk(path.join(dir,entry.name)):(entry.name.endsWith('.js')?[path.join(dir,entry.name)]:[])); walk('backend/src').forEach((file)=>execFileSync(process.execPath,['--check',file],{stdio:'inherit'}));\"",
+    "docker:build": "docker compose build",
+    "docker:up": "docker compose up -d --build",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f",
+    "lint": "npm run lint --prefix frontend",
+    "start:backend": "npm run start --prefix backend",
+    "start:frontend": "npm run start --prefix frontend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}
