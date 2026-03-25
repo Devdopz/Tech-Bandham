@@ -7,19 +7,19 @@ It is built to keep matchmaking simple and respectful: create a profile, browse 
 ## Highlights
 
 - Next.js App Router frontend with TypeScript and Tailwind CSS
-- Express + MongoDB backend with Mongoose
+- Express + MongoDB backend with Mongoose and TypeScript
 - JWT-based authentication
 - Profile browsing with district, role, and skills filters
 - Like system with duplicate-like protection and mutual-like detection
-- Local Docker setup for MongoDB and the full app stack
+- Local-first setup with separate frontend and backend dev servers
 
 ## Tech Stack
 
 - Frontend: Next.js, React, TypeScript, Tailwind CSS
-- Backend: Node.js, Express
+- Backend: Node.js, Express, TypeScript
 - Database: MongoDB, Mongoose
 - Auth: JWT, bcryptjs
-- Tooling: Docker Compose, ESLint
+- Tooling: Nodemon, ESLint
 
 ## Repository Structure
 
@@ -27,17 +27,14 @@ It is built to keep matchmaking simple and respectful: create a profile, browse 
 .
 |-- backend/
 |   |-- src/
-|   |-- Dockerfile
 |   `-- .env.example
 |-- frontend/
 |   |-- app/
 |   |-- components/
 |   |-- lib/
 |   |-- types/
-|   |-- Dockerfile
 |   `-- .env.example
 |-- .github/
-|-- docker-compose.yml
 `-- package.json
 ```
 
@@ -47,7 +44,7 @@ It is built to keep matchmaking simple and respectful: create a profile, browse 
 
 - Node.js 22+
 - npm 10+
-- MongoDB locally, or Docker Desktop
+- MongoDB running locally
 
 ### Local Development
 
@@ -68,21 +65,6 @@ It is built to keep matchmaking simple and respectful: create a profile, browse 
 - Frontend: `http://localhost:3000`
 - Backend: `http://localhost:5001`
 - Backend health: `http://localhost:5001/api/health`
-
-## Docker
-
-### Full Stack
-
-- Start: `npm run docker:up`
-- Stop: `npm run docker:down`
-- Logs: `npm run docker:logs`
-
-### Docker URLs
-
-- Frontend: `http://localhost:3002`
-- Backend: `http://localhost:5002`
-- Backend health: `http://localhost:5002/api/health`
-- MongoDB: `mongodb://127.0.0.1:27018/techbandham`
 
 ## Environment Variables
 
@@ -109,21 +91,21 @@ See [frontend/.env.example](frontend/.env.example)
 - `npm run dev`
 - `npm run build`
 - `npm run lint`
-- `npm run docker:build`
-- `npm run docker:up`
-- `npm run docker:down`
-- `npm run docker:logs`
 
 ### Backend
 
 - `npm run dev --prefix backend`
+- `npm run build --prefix backend`
 - `npm run start --prefix backend`
+- `npm run typecheck --prefix backend`
 
 ### Frontend
 
 - `npm run dev --prefix frontend`
 - `npm run build --prefix frontend`
 - `npm run start --prefix frontend`
+
+Backend development uses `nodemon` with `tsx`, so changes under `backend/src` restart automatically.
 
 ## API Overview
 

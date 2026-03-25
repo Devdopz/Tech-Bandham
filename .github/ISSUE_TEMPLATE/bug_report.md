@@ -24,7 +24,6 @@ What should have happened?
 
 - OS:
 - Browser:
-- App mode: local / docker
 
 ## Additional Context
 

@@ -34,7 +34,6 @@ Thanks for your interest in contributing.
 
 - Run `npm run lint`
 - Run `npm run build`
-- Confirm Docker still starts if your changes affect runtime or config
 - Add or update docs when needed
 - Describe the problem and solution clearly in the PR
 
@@ -45,7 +44,7 @@ messages are preferred. Example:
 
 - `feat: add profile detail improvements`
 - `fix: prevent duplicate likes`
-- `docs: expand docker setup guide`
+- `docs: improve local setup guide`
 
 ## Reporting Security Issues
 
