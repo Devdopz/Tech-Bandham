@@ -8,12 +8,15 @@ import { FilterBar } from "@/components/filter-bar";
 import { ProfileCard } from "@/components/profile-card";
 import { ProfileCardSkeleton } from "@/components/profile-card-skeleton";
 import { ApiError, likesApi, profilesApi } from "@/lib/api";
+import { AGE_FILTER_MAX, AGE_FILTER_MIN } from "@/lib/constants";
 import type { Profile, ProfileFilters } from "@/types";
 
 const initialFilters: ProfileFilters = {
   district: "",
   role: "",
-  skills: "",
+  skills: [],
+  minAge: AGE_FILTER_MIN,
+  maxAge: AGE_FILTER_MAX,
 };
 
 export const HomeFeed = () => {
@@ -39,7 +42,9 @@ export const HomeFeed = () => {
           district: filters.district,
           role: filters.role,
           skills: deferredSkills,
-        });
+          minAge: filters.minAge,
+          maxAge: filters.maxAge,
+        }, token || undefined);
 
         setProfiles(response.profiles);
       } catch (caughtError) {
@@ -54,7 +59,14 @@ export const HomeFeed = () => {
     };
 
     void loadProfiles();
-  }, [deferredSkills, filters.district, filters.role]);
+  }, [
+    deferredSkills,
+    filters.district,
+    filters.maxAge,
+    filters.minAge,
+    filters.role,
+    token,
+  ]);
 
   useEffect(() => {
     if (!token) {
@@ -91,13 +103,11 @@ export const HomeFeed = () => {
     try {
       const response = await likesApi.create(profile.userId, token);
       setLikedUserIds((current) => [...new Set([...current, profile.userId])]);
-      setNotice(
-        response.isMatch ? "It is a mutual interest." : "Interest sent."
-      );
+      setProfiles((current) => current.filter((item) => item.userId !== profile.userId));
+      setNotice(response.message || (response.isMatch ? "It is a mutual interest." : "Interest sent."));
     } catch (caughtError) {
       if (caughtError instanceof ApiError && caughtError.status === 409) {
-        setLikedUserIds((current) => [...new Set([...current, profile.userId])]);
-        setNotice("You already liked this profile.");
+        setNotice(caughtError.message);
       } else {
         setError(
           caughtError instanceof ApiError ? caughtError.message : "Unable to like this profile"
@@ -110,57 +120,6 @@ export const HomeFeed = () => {
 
   return (
     <div className="space-y-6">
-      <section className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
-        <div className="shell-card-strong p-8 lg:p-10">
-          <p className="eyebrow">Simple introductions for tech professionals</p>
-          <h1 className="display-title mt-5 text-4xl sm:text-5xl">
-            A calmer matrimony app for people building their lives in tech.
-          </h1>
-          <p className="mt-4 max-w-2xl text-base leading-8 text-slate-600">
-            Browse profiles by district, role, and skills. Keep things simple, respectful, and
-            easy to understand.
-          </p>
-
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Link href="/profile" className="button-primary">
-              Create profile
-            </Link>
-            {!isAuthenticated ? (
-              <Link href="/signup" className="button-secondary">
-                Create account
-              </Link>
-            ) : null}
-          </div>
-        </div>
-
-        <aside className="shell-card p-8">
-          <p className="section-caption">How it works</p>
-          <div className="mt-4 space-y-3 text-sm leading-7 text-slate-600">
-            <p>Create a profile with your basics, role, and skills.</p>
-            <p>Browse people by district and professional background.</p>
-            <p>Send interest when you find someone you want to know better.</p>
-          </div>
-          <div className="soft-divider mt-6 pt-6">
-            <div className="grid grid-cols-3 gap-3 text-center">
-              <div>
-                <p className="text-2xl font-semibold text-slate-900">{profiles.length}</p>
-                <p className="mt-1 text-xs text-slate-500">Profiles</p>
-              </div>
-              <div>
-                <p className="text-2xl font-semibold text-slate-900">{likedUserIds.length}</p>
-                <p className="mt-1 text-xs text-slate-500">Liked</p>
-              </div>
-              <div>
-                <p className="text-2xl font-semibold text-slate-900">
-                  {new Set(profiles.map((profile) => profile.district)).size}
-                </p>
-                <p className="mt-1 text-xs text-slate-500">Districts</p>
-              </div>
-            </div>
-          </div>
-        </aside>
-      </section>
-
       <FilterBar
         filters={filters}
         loading={isLoading || isPending}
@@ -181,13 +140,14 @@ export const HomeFeed = () => {
         </div>
       ) : null}
 
-      <section className="flex items-end justify-between gap-4">
+      <section id="discover-section">
         <div>
           <p className="section-caption">Profiles</p>
-          <h2 className="display-title mt-2 text-3xl">Browse matches</h2>
-        </div>
-        <div className="text-sm text-slate-500">
-          {isAuthenticated ? "You can like profiles here." : "Login to send interest."}
+          <h2 className="display-title mt-2 text-3xl">Browse profiles</h2>
+          <p className="mt-2 text-sm leading-7 text-brand-muted">
+            We currently show complete profiles with a photo so the browsing experience stays more
+            trustworthy and useful.
+          </p>
         </div>
       </section>
 
@@ -209,11 +169,11 @@ export const HomeFeed = () => {
 
       {!isLoading && profiles.length === 0 ? (
         <div className="shell-card p-8 text-center">
-          <h2 className="text-2xl font-semibold text-slate-900">No profiles found</h2>
-          <p className="mt-3 text-sm leading-7 text-slate-600">
-            Try clearing the filters or choosing broader criteria.
+          <h2 className="text-2xl font-semibold text-brand-text">No profiles match these filters</h2>
+          <p className="mt-3 text-sm leading-7 text-brand-muted">
+            Try broadening the age range, clearing a skill, or removing the district filter.
           </p>
-          <div className="mt-5">
+          <div className="mt-5 flex flex-col justify-center gap-3 sm:flex-row">
             <button
               type="button"
               onClick={() => setFilters(initialFilters)}
@@ -221,6 +181,11 @@ export const HomeFeed = () => {
             >
               Reset filters
             </button>
+            {!isAuthenticated ? (
+              <Link href="/signup" className="button-primary">
+                Create account
+              </Link>
+            ) : null}
           </div>
         </div>
       ) : null}

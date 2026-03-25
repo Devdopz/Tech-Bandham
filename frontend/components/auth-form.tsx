@@ -12,22 +12,44 @@ interface AuthFormProps {
 
 const content = {
   login: {
-    title: "Login",
-    description: "Continue browsing profiles and managing your profile.",
+    title: "Welcome back",
+    description:
+      "Continue browsing thoughtful profiles and manage your own details with less clutter.",
     action: "Login",
     alternateLabel: "Need an account?",
     alternateHref: "/signup",
     alternateText: "Sign up",
     successRedirect: "/",
+    sideTitle: "A simpler way to explore matches",
+    sideDescription:
+      "TechBandham keeps the flow quiet and clear so you can focus on the person, not the interface.",
+    highlights: [
+      "Browse profiles by district, age, role, and skills.",
+      "Send interest privately without repeated actions.",
+      "Keep your own profile updated whenever you need to.",
+    ],
+    helperNote:
+      "Your account gets you back into browsing immediately. You can update profile details at any time.",
   },
   signup: {
     title: "Create account",
-    description: "Start with an account, then build your profile.",
+    description:
+      "Start with your account, then complete a clear profile and begin browsing right away.",
     action: "Create account",
     alternateLabel: "Already have an account?",
     alternateHref: "/login",
     alternateText: "Login",
     successRedirect: "/profile",
+    sideTitle: "What happens next",
+    sideDescription:
+      "We keep onboarding short so you can finish setup without getting lost in too many steps.",
+    highlights: [
+      "Create your account with email and password.",
+      "Add your profile, role, district, skills, and photo.",
+      "Browse profiles and send interest when someone feels right.",
+    ],
+    helperNote:
+      "A profile photo and short introduction help your profile feel more trustworthy and complete.",
   },
 };
 
@@ -73,20 +95,46 @@ export const AuthForm = ({ mode }: AuthFormProps) => {
 
   return (
     <div className="mx-auto grid w-full max-w-4xl gap-6 lg:grid-cols-[0.9fr_1.1fr]">
-      <section className="shell-card p-8">
+      <section className="shell-card-strong p-8">
         <p className="section-caption">TechBandham</p>
         <h1 className="display-title mt-3 text-3xl">{current.title}</h1>
-        <p className="mt-3 text-sm leading-7 text-slate-600">{current.description}</p>
+        <p className="mt-3 text-sm leading-7 text-brand-muted">{current.description}</p>
 
-        <div className="soft-divider mt-6 pt-6 space-y-3 text-sm text-slate-600">
-          <p>Profiles include role, district, bio, and skills.</p>
-          <p>Likes are private and simple.</p>
-          <p>Everything is designed to stay easy to use.</p>
+        <div className="mt-6 rounded-2xl border border-brand-border bg-white/85 p-5">
+          <p className="text-sm font-semibold text-brand-text">{current.sideTitle}</p>
+          <p className="mt-2 text-sm leading-7 text-brand-muted">{current.sideDescription}</p>
+
+          <div className="mt-4 space-y-3">
+            {current.highlights.map((highlight, index) => (
+              <div key={highlight} className="flex items-start gap-3 text-sm text-brand-muted">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-highlight text-xs font-semibold text-brand-primary">
+                  {index + 1}
+                </span>
+                <p className="leading-7">{highlight}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="warm-note mt-5">
+          <p>{current.helperNote}</p>
         </div>
       </section>
 
       <section className="shell-card p-8">
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <div>
+          <p className="section-caption">{mode === "login" ? "Account access" : "Account setup"}</p>
+          <h2 className="display-title mt-2 text-2xl">
+            {mode === "login" ? "Sign in with your email" : "Create your login details"}
+          </h2>
+          <p className="mt-2 text-sm leading-7 text-brand-muted">
+            {mode === "login"
+              ? "Use the same account you created to continue browsing and manage your profile."
+              : "This takes only a moment. You will create your public profile in the next step."}
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-6 space-y-5">
           <div>
             <label htmlFor="email" className="field-label">
               Email
@@ -99,6 +147,7 @@ export const AuthForm = ({ mode }: AuthFormProps) => {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder="you@example.com"
+              autoFocus
               required
             />
           </div>
@@ -129,12 +178,18 @@ export const AuthForm = ({ mode }: AuthFormProps) => {
           <button type="submit" className="button-primary w-full" disabled={isSubmitting}>
             {isSubmitting ? "Please wait..." : current.action}
           </button>
+
+          <p className="text-center text-xs leading-6 text-brand-muted">
+            {mode === "login"
+              ? "Once you sign in, you can continue browsing or update your profile."
+              : "After signup, you will be taken to your profile setup page."}
+          </p>
         </form>
 
         <div className="soft-divider mt-6 pt-5">
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-brand-muted">
             {current.alternateLabel}{" "}
-            <Link href={current.alternateHref} className="font-semibold text-[color:var(--accent-strong)]">
+            <Link href={current.alternateHref} className="font-semibold text-brand-primary">
               {current.alternateText}
             </Link>
           </p>
