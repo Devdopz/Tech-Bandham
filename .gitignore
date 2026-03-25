@@ -13,6 +13,5 @@ node_modules
 backend/.env
 frontend/.env.local
 frontend/.env
-backend/uploads
 frontend/AGENTS.md
 frontend/CLAUDE.md

@@ -55,7 +55,7 @@ Requires `Authorization: Bearer <token>`.
 
 ### POST `/api/profiles/photo`
 
-Upload a profile photo for the authenticated user.
+Upload a profile photo for the authenticated user to Cloudflare R2.
 
 Requires `Authorization: Bearer <token>`.
 
@@ -65,6 +65,18 @@ Request body:
 - field name: `photo`
 - accepted formats: JPG, PNG, WEBP, AVIF
 - max size: 5 MB
+
+Response body:
+
+```json
+{
+  "avatarUrl": "http://localhost:5001/api/profiles/photo/profile-userid-timestamp.jpg"
+}
+```
+
+### GET `/api/profiles/photo/:objectKey`
+
+Stream a stored profile photo from R2.
 
 ### PUT `/api/profiles`
 
