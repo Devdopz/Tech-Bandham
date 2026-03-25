@@ -5,12 +5,14 @@ import type {
   LoginPayload,
   Profile,
   ProfileFilters,
+  ProfilePhotoUploadResponse,
   ProfilePayload,
   ProfilesResponse,
   SignupPayload,
 } from "@/types";
 
-type QueryValue = string | number | null | undefined;
+type QueryPrimitive = string | number | boolean;
+type QueryValue = QueryPrimitive | QueryPrimitive[] | null | undefined;
 type QueryParams = Record<string, QueryValue>;
 
 interface ApiRequestOptions extends Omit<RequestInit, "body"> {
@@ -38,6 +40,15 @@ const buildUrl = (path: string, query?: QueryParams) => {
 
   if (query) {
     Object.entries(query).forEach(([key, value]) => {
+      if (Array.isArray(value)) {
+        value
+          .filter((entry) => entry !== undefined && entry !== null && entry !== "")
+          .forEach((entry) => {
+            url.searchParams.append(key, String(entry));
+          });
+        return;
+      }
+
       if (value !== undefined && value !== null && value !== "") {
         url.searchParams.set(key, String(value));
       }
@@ -115,15 +126,26 @@ export const authApi = {
 };
 
 export const profilesApi = {
-  getAll: (filters: Partial<ProfileFilters> & { userId?: string }) =>
+  getAll: (filters: Partial<ProfileFilters> & { userId?: string }, token?: string) =>
     apiRequest<ProfilesResponse>("/api/profiles", {
       method: "GET",
       query: filters,
+      token,
     }),
   getById: (id: string) =>
     apiRequest<Profile>(`/api/profiles/${id}`, {
       method: "GET",
     }),
+  uploadPhoto: (file: File, token: string) => {
+    const formData = new FormData();
+    formData.append("photo", file);
+
+    return apiRequest<ProfilePhotoUploadResponse>("/api/profiles/photo", {
+      method: "POST",
+      body: formData,
+      token,
+    });
+  },
   upsert: (payload: ProfilePayload, token: string) =>
     apiRequest<Profile>("/api/profiles", {
       method: "POST",
