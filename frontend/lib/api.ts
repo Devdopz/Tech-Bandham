@@ -1,8 +1,12 @@
 import type {
   AuthResponse,
+  ChatListResponse,
+  ChatMessagesResponse,
+  ChatMessage,
   LikeResponse,
   LikesResponse,
   LoginPayload,
+  NotificationsResponse,
   Profile,
   ProfileFilters,
   ProfilePhotoUploadResponse,
@@ -170,6 +174,49 @@ export const likesApi = {
   mine: (token: string) =>
     apiRequest<LikesResponse>("/api/likes/mine", {
       method: "GET",
+      token,
+    }),
+  respond: (interestId: string, action: "accept" | "reject", token: string) =>
+    apiRequest<LikeResponse>(`/api/likes/${interestId}`, {
+      method: "PATCH",
+      body: { action },
+      token,
+    }),
+};
+
+export const notificationsApi = {
+  list: (token: string) =>
+    apiRequest<NotificationsResponse>("/api/notifications", {
+      method: "GET",
+      token,
+    }),
+  markAllRead: (token: string) =>
+    apiRequest<{ message: string }>("/api/notifications/read-all", {
+      method: "PATCH",
+      token,
+    }),
+  markRead: (notificationId: string, token: string) =>
+    apiRequest<{ message: string }>(`/api/notifications/${notificationId}/read`, {
+      method: "PATCH",
+      token,
+    }),
+};
+
+export const chatsApi = {
+  list: (token: string) =>
+    apiRequest<ChatListResponse>("/api/chats", {
+      method: "GET",
+      token,
+    }),
+  getMessages: (conversationId: string, token: string) =>
+    apiRequest<ChatMessagesResponse>(`/api/chats/${conversationId}/messages`, {
+      method: "GET",
+      token,
+    }),
+  sendMessage: (conversationId: string, content: string, token: string) =>
+    apiRequest<{ message: ChatMessage }>(`/api/chats/${conversationId}/messages`, {
+      method: "POST",
+      body: { content },
       token,
     }),
 };

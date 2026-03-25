@@ -7,9 +7,15 @@ import {
   models,
 } from "mongoose";
 
+export const interestStatusValues = ["pending", "accepted", "rejected"] as const;
+export type InterestStatus = (typeof interestStatusValues)[number];
+
 export interface LikeRecord {
   createdAt: Date;
   likedUserId: Types.ObjectId;
+  respondedAt: Date | null;
+  status: InterestStatus;
+  updatedAt: Date;
   userId: Types.ObjectId;
 }
 
@@ -22,6 +28,15 @@ const likeSchema = new Schema<LikeRecord>(
       required: true,
       type: Schema.Types.ObjectId,
     },
+    respondedAt: {
+      default: null,
+      type: Date,
+    },
+    status: {
+      default: "pending",
+      enum: interestStatusValues,
+      type: String,
+    },
     userId: {
       ref: "User",
       required: true,
@@ -29,10 +44,7 @@ const likeSchema = new Schema<LikeRecord>(
     },
   },
   {
-    timestamps: {
-      createdAt: true,
-      updatedAt: false,
-    },
+    timestamps: true,
   }
 );
 

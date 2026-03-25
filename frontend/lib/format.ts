@@ -5,6 +5,14 @@ export const formatDate = (value: string) =>
     year: "numeric",
   }).format(new Date(value));
 
+export const formatDateTime = (value: string) =>
+  new Intl.DateTimeFormat("en-IN", {
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    month: "short",
+  }).format(new Date(value));
+
 export const getInitials = (name: string) =>
   name
     .split(" ")
