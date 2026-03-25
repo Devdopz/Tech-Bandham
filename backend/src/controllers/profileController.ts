@@ -1,8 +1,10 @@
 import type { Request, Response } from "express";
+import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 
 import { genderOptions } from "../constants/profile";
 import Like from "../models/Like";
 import Profile, { type ProfileDocument } from "../models/Profile";
+import { getR2BucketName, getR2Client } from "../utils/r2";
 import asyncHandler from "../utils/asyncHandler";
 import {
   buildProfilePayload,
@@ -137,14 +139,32 @@ export const getProfiles = asyncHandler(async (req: Request, res: Response) => {
   let activeInterestedIn: string[] = [];
 
   if (req.user?.id) {
-    const [profile, likes] = await Promise.all([
+    const [profile, interests] = await Promise.all([
       Profile.findOne({ userId: req.user.id }),
-      Like.find({ userId: req.user.id }).select("likedUserId"),
+      Like.find({
+        $or: [
+          {
+            status: { $in: ["accepted", "pending"] },
+            userId: req.user.id,
+          },
+          {
+            likedUserId: req.user.id,
+            status: "accepted",
+          },
+        ],
+      }).select("likedUserId userId"),
     ]);
 
     currentProfile = profile;
 
-    const excludedUserIds = [req.user.id, ...likes.map((like) => like.likedUserId.toString())];
+    const excludedUserIds = [
+      req.user.id,
+      ...interests.map((interest) =>
+        interest.userId.toString() === req.user!.id
+          ? interest.likedUserId.toString()
+          : interest.userId.toString()
+      ),
+    ];
     filters.userId = { $nin: excludedUserIds };
 
     activeInterestedIn = getDefaultInterestedIn(currentProfile?.gender);
@@ -198,11 +218,61 @@ export const uploadProfilePhoto = asyncHandler(async (req: Request, res: Respons
     return res.status(400).json({ message: "Please choose a profile photo to upload" });
   }
 
-  const baseUrl = process.env.API_PUBLIC_URL ?? `${req.protocol}://${req.get("host")}`;
-  const avatarUrl = `${baseUrl}/uploads/profiles/${req.file.filename}`;
+  const fileExtension = req.file.mimetype.split("/")[1] ?? "jpg";
+  const objectKey = `profile-${req.user!.id}-${Date.now()}-${Math.round(Math.random() * 1e9)}.${fileExtension}`;
+  const r2Client = getR2Client();
+
+  await r2Client.send(
+    new PutObjectCommand({
+      Bucket: getR2BucketName(),
+      Key: objectKey,
+      Body: req.file.buffer,
+      CacheControl: "public, max-age=31536000, immutable",
+      ContentType: req.file.mimetype,
+    })
+  );
+
+  const baseUrl = `${req.protocol}://${req.get("host")}`;
+  const avatarUrl = `${baseUrl}/api/profiles/photo/${encodeURIComponent(objectKey)}`;
 
   res.status(201).json({ avatarUrl });
 });
+
+export const getProfilePhoto = asyncHandler(
+  async (req: Request<{ objectKey: string }>, res: Response) => {
+    try {
+      const r2Client = getR2Client();
+      const response = await r2Client.send(
+        new GetObjectCommand({
+          Bucket: getR2BucketName(),
+          Key: req.params.objectKey,
+        })
+      );
+
+      if (!response.Body) {
+        return res.status(404).json({ message: "Profile photo not found" });
+      }
+
+      const imageData = Buffer.from(await response.Body.transformToByteArray());
+
+      res.setHeader("Cache-Control", response.CacheControl ?? "public, max-age=31536000, immutable");
+      res.setHeader("Content-Type", response.ContentType ?? "application/octet-stream");
+      res.status(200).send(imageData);
+    } catch (error) {
+      const missingObject =
+        typeof error === "object" &&
+        error !== null &&
+        "name" in error &&
+        error.name === "NoSuchKey";
+
+      if (missingObject) {
+        return res.status(404).json({ message: "Profile photo not found" });
+      }
+
+      throw error;
+    }
+  }
+);
 
 export const createOrUpdateProfile = asyncHandler(
   async (

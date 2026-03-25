@@ -1,13 +1,13 @@
 import "dotenv/config";
 
-import path from "node:path";
-
 import cors, { type CorsOptions } from "cors";
 import express from "express";
 
+import chatRoutes from "./routes/chatRoutes";
 import { errorHandler, notFound } from "./middleware/errorHandler";
 import authRoutes from "./routes/authRoutes";
 import likeRoutes from "./routes/likeRoutes";
+import notificationRoutes from "./routes/notificationRoutes";
 import profileRoutes from "./routes/profileRoutes";
 
 const app = express();
@@ -30,7 +30,6 @@ const corsOptions: CorsOptions = {
 };
 
 app.use(cors(corsOptions));
-app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
 app.use(express.json());
 
 app.get("/api/health", (_req, res) => {
@@ -40,6 +39,8 @@ app.get("/api/health", (_req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/profiles", profileRoutes);
 app.use("/api/likes", likeRoutes);
+app.use("/api/notifications", notificationRoutes);
+app.use("/api/chats", chatRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

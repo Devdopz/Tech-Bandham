@@ -65,11 +65,19 @@ export interface ProfilesResponse {
   profiles: Profile[];
 }
 
+export type InterestStatus = "pending" | "accepted" | "rejected";
+
 export interface LikeRecord {
   _id: string;
+  conversationId?: string | null;
+  counterpartUserId?: string;
+  direction?: "incoming" | "outgoing";
+  updatedAt?: string;
   userId: string;
   likedUserId: string;
   createdAt: string;
+  respondedAt?: string | null;
+  status: InterestStatus;
   profile?: Profile | null;
   isMatch?: boolean;
 }
@@ -81,8 +89,66 @@ export interface LikeResponse {
 }
 
 export interface LikesResponse {
+  incoming: LikeRecord[];
+  incomingUserIds: string[];
   likedUserIds: string[];
   likes: LikeRecord[];
+  matchedUserIds: string[];
+  matches: LikeRecord[];
+  outgoing: LikeRecord[];
+  pendingIncomingCount: number;
+  pendingOutgoingCount: number;
+}
+
+export interface NotificationItem {
+  _id: string;
+  actorUserId: string;
+  conversationId?: string | null;
+  createdAt: string;
+  interestId?: string | null;
+  message: string;
+  profile?: Profile | null;
+  readAt?: string | null;
+  title: string;
+  type: "interest_received" | "interest_accepted" | "interest_rejected" | "new_message";
+  userId: string;
+}
+
+export interface NotificationsResponse {
+  notifications: NotificationItem[];
+  unreadCount: number;
+}
+
+export interface ConversationSummary {
+  _id: string;
+  counterpartUserId: string | null;
+  createdAt: string;
+  interestId: string;
+  lastMessageAt?: string | null;
+  lastMessageText: string;
+  participantIds: string[];
+  profile?: Profile | null;
+  unreadCount: number;
+}
+
+export interface ChatMessage {
+  _id: string;
+  content: string;
+  conversationId: string;
+  createdAt: string;
+  readAt?: string | null;
+  recipientUserId: string;
+  senderUserId: string;
+}
+
+export interface ChatListResponse {
+  conversations: ConversationSummary[];
+  unreadCount: number;
+}
+
+export interface ChatMessagesResponse {
+  conversation: ConversationSummary;
+  messages: ChatMessage[];
 }
 
 export interface ApiMessage {

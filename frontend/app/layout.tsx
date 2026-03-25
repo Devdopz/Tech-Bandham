@@ -27,13 +27,14 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${plusJakartaSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full">
+      <body className="min-h-full bg-brand-background text-brand-text">
         <AuthProvider>
           <div className="min-h-screen">
             <Navbar />
-            <main className="mx-auto flex min-h-[calc(100vh-4.5rem)] w-full max-w-6xl flex-col px-4 py-8 sm:px-6 lg:px-8">
+            <main className="mx-auto flex min-h-[calc(100vh-5rem)] w-full max-w-[1180px] flex-col px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
               {children}
             </main>
           </div>

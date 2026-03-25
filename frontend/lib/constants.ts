@@ -15,6 +15,9 @@ export const DISTRICTS = [
   "Kasaragod",
 ];
 
+export const AGE_FILTER_MIN = 18;
+export const AGE_FILTER_MAX = 40;
+
 export const ROLE_OPTIONS = [
   "Frontend Engineer",
   "Backend Engineer",
@@ -27,6 +30,8 @@ export const ROLE_OPTIONS = [
   "Security Engineer",
   "Cloud Engineer",
 ];
+
+export const GENDER_OPTIONS = ["Male", "Female"];
 
 export const SKILL_SUGGESTIONS = [
   "React",

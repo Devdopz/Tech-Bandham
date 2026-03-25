@@ -1,32 +1,14 @@
-import fs from "node:fs";
-import path from "node:path";
-
 import type { RequestHandler } from "express";
-import multer from "multer";
+import multer, { type FileFilterCallback } from "multer";
 
-const profileUploadDirectory = path.join(process.cwd(), "uploads", "profiles");
 const allowedMimeTypes = new Set(["image/avif", "image/jpeg", "image/png", "image/webp"]);
-const extensionByMimeType: Record<string, string> = {
-  "image/avif": "avif",
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
-
-fs.mkdirSync(profileUploadDirectory, { recursive: true });
-
-const storage = multer.diskStorage({
-  destination: (_req, _file, callback) => {
-    callback(null, profileUploadDirectory);
-  },
-  filename: (_req, file, callback) => {
-    const fileExtension = extensionByMimeType[file.mimetype] ?? "jpg";
-    callback(null, `profile-${Date.now()}-${Math.round(Math.random() * 1e9)}.${fileExtension}`);
-  },
-});
 
 const upload = multer({
-  fileFilter: (_req, file, callback) => {
+  fileFilter: (
+    _req: Express.Request,
+    file: Express.Multer.File,
+    callback: FileFilterCallback
+  ) => {
     if (!allowedMimeTypes.has(file.mimetype)) {
       callback(new Error("Profile photo must be JPG, PNG, WEBP, or AVIF"));
       return;
@@ -37,11 +19,11 @@ const upload = multer({
   limits: {
     fileSize: 5 * 1024 * 1024,
   },
-  storage,
+  storage: multer.memoryStorage(),
 }).single("photo");
 
 export const uploadProfilePhotoMiddleware: RequestHandler = (req, res, next) => {
-  upload(req, res, (error) => {
+  upload(req, res, (error: unknown) => {
     if (!error) {
       next();
       return;
