@@ -3,10 +3,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useEffect, useState } from "react";
+import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { ApiError, profilesApi } from "@/lib/api";
-import { DISTRICTS, ROLE_OPTIONS, SKILL_SUGGESTIONS } from "@/lib/constants";
+import { DISTRICTS, GENDER_OPTIONS, ROLE_OPTIONS, SKILL_SUGGESTIONS } from "@/lib/constants";
 import { parseSkillsInput, stringifySkills } from "@/lib/format";
 import type { ProfilePayload } from "@/types";
 
@@ -14,6 +14,7 @@ interface ProfileFormState {
   name: string;
   age: string;
   district: string;
+  gender: string;
   role: string;
   skills: string;
   bio: string;
@@ -25,6 +26,7 @@ const emptyState: ProfileFormState = {
   name: "",
   age: "",
   district: "",
+  gender: "",
   role: "",
   skills: "",
   bio: "",
@@ -32,15 +34,46 @@ const emptyState: ProfileFormState = {
   avatarUrl: "",
 };
 
+const normalizeGenderValue = (value: string) => {
+  const normalizedValue = value.trim().toLowerCase();
+
+  if (normalizedValue === "man") {
+    return "Male";
+  }
+
+  if (normalizedValue === "woman") {
+    return "Female";
+  }
+
+  return value;
+};
+
+const getAutomaticMatchGender = (gender: string) => {
+  const normalizedGender = normalizeGenderValue(gender);
+
+  if (normalizedGender === "Male") {
+    return "Female";
+  }
+
+  if (normalizedGender === "Female") {
+    return "Male";
+  }
+
+  return "";
+};
+
 export const ProfileForm = () => {
   const router = useRouter();
   const { isAuthenticated, isReady, token, user } = useAuth();
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
   const [form, setForm] = useState<ProfileFormState>(emptyState);
   const [isLoading, setIsLoading] = useState(true);
+  const [isPhotoUploading, setIsPhotoUploading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [hasExistingProfile, setHasExistingProfile] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState("");
 
   useEffect(() => {
     if (!isReady) {
@@ -59,7 +92,7 @@ export const ProfileForm = () => {
       setIsLoading(true);
 
       try {
-        const response = await profilesApi.getAll({ userId: user.id });
+        const response = await profilesApi.getAll({ userId: user.id }, token);
         const currentProfile = response.profiles[0];
 
         if (!ignore && currentProfile) {
@@ -67,6 +100,7 @@ export const ProfileForm = () => {
             name: currentProfile.name,
             age: String(currentProfile.age),
             district: currentProfile.district,
+            gender: normalizeGenderValue(currentProfile.gender || ""),
             role: currentProfile.role,
             skills: stringifySkills(currentProfile.skills),
             bio: currentProfile.bio,
@@ -97,11 +131,76 @@ export const ProfileForm = () => {
     };
   }, [isReady, token, user?.id]);
 
+  useEffect(() => {
+    return () => {
+      if (photoPreviewUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(photoPreviewUrl);
+      }
+    };
+  }, [photoPreviewUrl]);
+
+  const handlePhotoUpload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+
+    if (!file) {
+      return;
+    }
+
+    if (!token) {
+      setError("Please log in to upload a profile photo");
+      event.target.value = "";
+      return;
+    }
+
+    setError("");
+    setNotice("");
+    setIsPhotoUploading(true);
+    setPhotoPreviewUrl(URL.createObjectURL(file));
+
+    try {
+      const response = await profilesApi.uploadPhoto(file, token);
+
+      setForm((current) => ({
+        ...current,
+        avatarUrl: response.avatarUrl,
+      }));
+      setPhotoPreviewUrl("");
+      setNotice("Photo uploaded. Save your profile to keep it.");
+    } catch (caughtError) {
+      setPhotoPreviewUrl("");
+      setError(
+        caughtError instanceof ApiError
+          ? caughtError.message
+          : "Unable to upload your photo right now"
+      );
+    } finally {
+      setIsPhotoUploading(false);
+      event.target.value = "";
+    }
+  };
+
+  const clearPhoto = () => {
+    setPhotoPreviewUrl("");
+    setForm((current) => ({
+      ...current,
+      avatarUrl: "",
+    }));
+
+    if (photoInputRef.current) {
+      photoInputRef.current.value = "";
+    }
+  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (!token) {
       setError("Please log in to save your profile");
+      return;
+    }
+
+    if (isPhotoUploading) {
+      setError("Please wait for the photo upload to finish");
       return;
     }
 
@@ -113,6 +212,7 @@ export const ProfileForm = () => {
       name: form.name.trim(),
       age: Number(form.age),
       district: form.district,
+      gender: form.gender,
       role: form.role.trim(),
       skills: parseSkillsInput(form.skills),
       bio: form.bio.trim(),
@@ -155,15 +255,15 @@ export const ProfileForm = () => {
   };
 
   if (!isReady || isLoading) {
-    return <div className="shell-card min-h-[520px] animate-pulse bg-white/70 p-8" />;
+    return <div className="shell-card min-h-[520px] animate-pulse bg-brand-canvas/80 p-8" />;
   }
 
   if (!isAuthenticated) {
     return (
       <div className="mx-auto w-full max-w-3xl">
-        <section className="shell-card p-8 text-center">
+        <section className="shell-card bg-brand-canvas p-8 text-center">
           <h1 className="display-title text-3xl">Login to create your profile</h1>
-          <p className="mt-4 text-sm leading-7 text-slate-600">
+          <p className="mt-4 text-sm leading-7 text-brand-muted">
             You need an account before you can save a profile.
           </p>
           <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
@@ -180,6 +280,8 @@ export const ProfileForm = () => {
   }
 
   const selectedSkills = new Set(parseSkillsInput(form.skills));
+  const automaticMatchGender = getAutomaticMatchGender(form.gender);
+  const previewAvatarUrl = photoPreviewUrl || form.avatarUrl;
   const previewInitials = (form.name || "TB")
     .split(" ")
     .map((part) => part[0])
@@ -194,7 +296,7 @@ export const ProfileForm = () => {
         <h1 className="display-title mt-2 text-3xl">
           {hasExistingProfile ? "Update your profile" : "Create your profile"}
         </h1>
-        <p className="mt-3 text-sm leading-7 text-slate-600">
+        <p className="mt-3 text-sm leading-7 text-brand-muted">
           Keep it simple: basics, role, skills, and a short bio.
         </p>
 
@@ -256,23 +358,103 @@ export const ProfileForm = () => {
             </div>
 
             <div>
-              <label htmlFor="role" className="field-label">
-                Role
+              <label htmlFor="gender" className="field-label">
+                Gender
+              </label>
+              <select
+                id="gender"
+                className="input-field"
+                value={form.gender}
+                onChange={(event) => setForm((current) => ({ ...current, gender: event.target.value }))}
+                required
+              >
+                <option value="">Select gender</option>
+                {GENDER_OPTIONS.map((gender) => (
+                  <option key={gender} value={gender}>
+                    {gender}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-2 text-xs text-brand-muted">
+                {automaticMatchGender
+                  ? `Matches will be shown only with ${automaticMatchGender.toLowerCase()} profiles.`
+                  : "Choose your gender to set matching automatically."}
+              </p>
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="role" className="field-label">
+              Role
+            </label>
+            <input
+              id="role"
+              list="profile-role-options"
+              className="input-field"
+              value={form.role}
+              onChange={(event) => setForm((current) => ({ ...current, role: event.target.value }))}
+              placeholder="Backend Engineer"
+              required
+            />
+            <datalist id="profile-role-options">
+              {ROLE_OPTIONS.map((role) => (
+                <option key={role} value={role} />
+              ))}
+            </datalist>
+          </div>
+
+          <div className="space-y-4">
+            <div>
+              <label htmlFor="profilePhoto" className="field-label">
+                Profile photo
               </label>
               <input
-                id="role"
-                list="profile-role-options"
-                className="input-field"
-                value={form.role}
-                onChange={(event) => setForm((current) => ({ ...current, role: event.target.value }))}
-                placeholder="Backend Engineer"
-                required
+                ref={photoInputRef}
+                id="profilePhoto"
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/avif"
+                className="input-field cursor-pointer"
+                onChange={handlePhotoUpload}
               />
-              <datalist id="profile-role-options">
-                {ROLE_OPTIONS.map((role) => (
-                  <option key={role} value={role} />
-                ))}
-              </datalist>
+              <p className="mt-2 text-xs text-brand-muted">
+                Upload a JPG, PNG, WEBP, or AVIF image up to 5 MB.
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                {form.avatarUrl ? (
+                  <button type="button" onClick={clearPhoto} className="button-secondary">
+                    Remove photo
+                  </button>
+                ) : null}
+                {isPhotoUploading ? (
+                  <span className="text-xs font-medium uppercase tracking-[0.16em] text-brand-muted">
+                    Uploading photo...
+                  </span>
+                ) : form.avatarUrl ? (
+                  <span className="text-xs font-medium uppercase tracking-[0.16em] text-brand-muted">
+                    Photo ready
+                  </span>
+                ) : null}
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="avatarUrl" className="field-label">
+                Photo URL
+              </label>
+              <input
+                id="avatarUrl"
+                type="url"
+                className="input-field"
+                value={form.avatarUrl}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, avatarUrl: event.target.value }))
+                }
+                placeholder="https://images.example.com/profile.jpg"
+              />
+              <p className="mt-2 text-xs text-brand-muted">
+                Prefer a hosted image? Paste its URL here instead. Profiles with a photo show up
+                in match results.
+              </p>
             </div>
           </div>
 
@@ -293,11 +475,7 @@ export const ProfileForm = () => {
                   key={skill}
                   type="button"
                   onClick={() => toggleSuggestedSkill(skill)}
-                  className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                    selectedSkills.has(skill)
-                      ? "bg-[color:var(--accent-soft)] text-[color:var(--accent-strong)]"
-                      : "border border-stone-200 bg-stone-50 text-slate-600 hover:bg-stone-100"
-                  }`}
+                  className={selectedSkills.has(skill) ? "chip-toggle chip-toggle-active" : "chip-toggle"}
                 >
                   {skill}
                 </button>
@@ -335,22 +513,6 @@ export const ProfileForm = () => {
                 placeholder="https://github.com/username"
               />
             </div>
-
-            <div>
-              <label htmlFor="avatarUrl" className="field-label">
-                Avatar URL
-              </label>
-              <input
-                id="avatarUrl"
-                type="url"
-                className="input-field"
-                value={form.avatarUrl}
-                onChange={(event) =>
-                  setForm((current) => ({ ...current, avatarUrl: event.target.value }))
-                }
-                placeholder="https://images.example.com/profile.jpg"
-              />
-            </div>
           </div>
 
           {error ? (
@@ -365,19 +527,29 @@ export const ProfileForm = () => {
             </div>
           ) : null}
 
-          <button type="submit" className="button-primary w-full" disabled={isSaving}>
-            {isSaving ? "Saving..." : hasExistingProfile ? "Update profile" : "Create profile"}
+          <button
+            type="submit"
+            className="button-primary w-full"
+            disabled={isSaving || isPhotoUploading}
+          >
+            {isPhotoUploading
+              ? "Uploading photo..."
+              : isSaving
+                ? "Saving..."
+                : hasExistingProfile
+                  ? "Update profile"
+                  : "Create profile"}
           </button>
         </form>
       </section>
 
       <aside className="lg:sticky lg:top-24 lg:self-start">
-        <section className="shell-card p-6">
+        <section className="shell-card bg-brand-canvas p-6">
           <p className="section-caption">Preview</p>
           <div className="mt-4 flex items-center gap-4">
-            {form.avatarUrl ? (
+            {previewAvatarUrl ? (
               <img
-                src={form.avatarUrl}
+                src={previewAvatarUrl}
                 alt={form.name || "Profile avatar preview"}
                 className="h-20 w-20 rounded-2xl object-cover"
               />
@@ -388,17 +560,31 @@ export const ProfileForm = () => {
             )}
 
             <div>
-              <h2 className="text-xl font-semibold text-slate-900">{form.name || "Your name"}</h2>
-              <p className="mt-1 text-sm text-slate-500">
+              <h2 className="text-xl font-semibold text-brand-text">{form.name || "Your name"}</h2>
+              <p className="mt-1 text-sm text-brand-muted">
                 {[form.role || "Role", form.district || "District"].join(" / ")}
               </p>
-              <p className="mt-1 text-sm text-slate-500">{form.age || "--"} years old</p>
+              <p className="mt-1 text-sm text-brand-muted">
+                {[form.age ? `${form.age} years old` : "-- years old", form.gender || "Gender"].join(
+                  " / "
+                )}
+              </p>
             </div>
           </div>
 
-          <p className="mt-5 text-sm leading-7 text-slate-600">
+          <p className="mt-5 text-sm leading-7 text-brand-muted">
             {form.bio || "Your short introduction will appear here."}
           </p>
+
+          <div className="mt-5 flex flex-wrap gap-2">
+            {automaticMatchGender ? (
+              <span className="tag-chip">
+                Matches with {automaticMatchGender}
+              </span>
+            ) : (
+              <span className="tag-chip">Automatic matching preference</span>
+            )}
+          </div>
 
           <div className="mt-5 flex flex-wrap gap-2">
             {selectedSkills.size > 0 ? (

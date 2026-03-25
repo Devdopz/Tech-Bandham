@@ -3,7 +3,6 @@
 ## Base URLs
 
 - Local backend: `http://localhost:5001`
-- Docker backend: `http://localhost:5002`
 
 ## Authentication
 
@@ -53,6 +52,19 @@ Get a single profile by profile id.
 Create or update the authenticated user's profile.
 
 Requires `Authorization: Bearer <token>`.
+
+### POST `/api/profiles/photo`
+
+Upload a profile photo for the authenticated user.
+
+Requires `Authorization: Bearer <token>`.
+
+Request body:
+
+- `multipart/form-data`
+- field name: `photo`
+- accepted formats: JPG, PNG, WEBP, AVIF
+- max size: 5 MB
 
 ### PUT `/api/profiles`
 

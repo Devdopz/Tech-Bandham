@@ -193,6 +193,17 @@ export const getProfileById = asyncHandler(
   }
 );
 
+export const uploadProfilePhoto = asyncHandler(async (req: Request, res: Response) => {
+  if (!req.file) {
+    return res.status(400).json({ message: "Please choose a profile photo to upload" });
+  }
+
+  const baseUrl = process.env.API_PUBLIC_URL ?? `${req.protocol}://${req.get("host")}`;
+  const avatarUrl = `${baseUrl}/uploads/profiles/${req.file.filename}`;
+
+  res.status(201).json({ avatarUrl });
+});
+
 export const createOrUpdateProfile = asyncHandler(
   async (
     req: Request<Record<string, never>, unknown, ProfilePayloadInput>,

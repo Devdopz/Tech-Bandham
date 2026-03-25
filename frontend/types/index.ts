@@ -25,11 +25,14 @@ export interface Profile {
   name: string;
   age: number;
   district: string;
+  gender: string;
   role: string;
   skills: string[];
+  interestedIn: string[];
   bio: string;
   githubUrl?: string;
   avatarUrl?: string;
+  compatibilityScore?: number;
   createdAt: string;
 }
 
@@ -37,6 +40,7 @@ export interface ProfilePayload {
   name: string;
   age: number;
   district: string;
+  gender: string;
   role: string;
   skills: string[];
   bio: string;
@@ -44,10 +48,16 @@ export interface ProfilePayload {
   avatarUrl: string;
 }
 
+export interface ProfilePhotoUploadResponse {
+  avatarUrl: string;
+}
+
 export interface ProfileFilters {
   district: string;
   role: string;
-  skills: string;
+  skills: string[];
+  minAge: number;
+  maxAge: number;
 }
 
 export interface ProfilesResponse {
