@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { chatsApi, likesApi, notificationsApi, profilesApi } from "@/lib/api";
@@ -13,8 +13,7 @@ const pollIntervalMs = 15000;
 
 export const Navbar = () => {
   const pathname = usePathname();
-  const router = useRouter();
-  const { isAuthenticated, isReady, logout, token, user } = useAuth();
+  const { isAuthenticated, isReady, token, user } = useAuth();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [pendingIncomingCount, setPendingIncomingCount] = useState(0);
   const [unreadChatCount, setUnreadChatCount] = useState(0);
@@ -22,7 +21,6 @@ export const Navbar = () => {
 
   useEffect(() => {
     if (!isAuthenticated || !token || !user?.id) {
-      setProfile(null);
       return;
     }
 
@@ -51,9 +49,6 @@ export const Navbar = () => {
 
   useEffect(() => {
     if (!isAuthenticated || !token) {
-      setPendingIncomingCount(0);
-      setUnreadChatCount(0);
-      setUnreadNotificationCount(0);
       return;
     }
 
@@ -92,18 +87,18 @@ export const Navbar = () => {
     };
   }, [isAuthenticated, token]);
 
-  const handleLogout = () => {
-    logout();
-    router.push("/login");
-  };
-
-  const profileLabel = profile?.name || user?.email?.split("@")[0] || "Profile";
+  const activeProfile = profile?.userId === user?.id ? profile : null;
+  const profileLabel = activeProfile?.name || user?.email?.split("@")[0] || "Profile";
   const profileInitials = getInitials(profileLabel);
-  const notificationBadgeCount = Math.max(pendingIncomingCount, unreadNotificationCount);
+  const accountLabel = "My account";
+  const notificationBadgeCount = isAuthenticated
+    ? Math.max(pendingIncomingCount, unreadNotificationCount)
+    : 0;
+  const chatBadgeCount = isAuthenticated ? unreadChatCount : 0;
   const navigation = [
     { href: "/", label: "Browse" },
     { href: "/notifications", label: "Notifications", badge: notificationBadgeCount },
-    { href: "/chat", label: "Chats", badge: unreadChatCount },
+    { href: "/chat", label: "Chats", badge: chatBadgeCount },
   ];
 
   return (
@@ -155,32 +150,27 @@ export const Navbar = () => {
 
           <div className="flex items-center justify-between gap-3 md:justify-self-end">
             {isReady && isAuthenticated ? (
-              <>
-                <Link
-                  href="/profile"
-                  className="flex items-center gap-3 rounded-full border border-brand-border bg-white px-2 py-2 transition hover:border-brand-primary hover:bg-brand-highlight"
-                  aria-label="Open profile page"
-                >
-                  {profile?.avatarUrl ? (
-                    <img
-                      src={profile.avatarUrl}
-                      alt={profileLabel}
-                      className="h-10 w-10 rounded-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-highlight text-sm font-semibold text-brand-primary">
-                      {profileInitials}
-                    </div>
-                  )}
-                  <div className="hidden pr-2 text-left sm:block">
-                    <p className="text-sm font-medium text-brand-text">{profileLabel}</p>
-                    <p className="text-xs text-brand-muted">Profile</p>
+              <Link
+                href="/profile"
+                className="flex items-center gap-3 rounded-full border border-brand-border bg-white px-2 py-2 transition hover:border-brand-primary hover:bg-brand-highlight"
+                aria-label="Open profile page"
+              >
+                {activeProfile?.avatarUrl ? (
+                  <img
+                    src={activeProfile.avatarUrl}
+                    alt={profileLabel}
+                    className="h-10 w-10 rounded-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-highlight text-sm font-semibold text-brand-primary">
+                    {profileInitials}
                   </div>
-                </Link>
-                <button type="button" onClick={handleLogout} className="button-secondary px-4 py-2">
-                  Logout
-                </button>
-              </>
+                )}
+                <div className="hidden pr-2 text-left sm:block">
+                  <p className="text-sm font-medium text-brand-text">{accountLabel}</p>
+                  <p className="text-xs text-brand-muted">Profile settings</p>
+                </div>
+              </Link>
             ) : (
               <>
                 <Link href="/login" className="button-secondary px-4 py-2">
