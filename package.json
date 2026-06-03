@@ -27,6 +27,6 @@
     "start:frontend": "npm run start --prefix frontend"
   },
   "devDependencies": {
-    "concurrently": "^9.2.1"
+    "concurrently": "^10.0.3"
   }
 }
